@@ -96,6 +96,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Full GKI 5.10 build (CONFIG_LTO_CLANG_FULL + KASAN) can exceed the 60m default
+    timeout-minutes: 180
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
