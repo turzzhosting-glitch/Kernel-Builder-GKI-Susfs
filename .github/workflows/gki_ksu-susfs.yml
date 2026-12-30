@@ -291,13 +291,10 @@ jobs:
 
           CLANG_DIR="kernel_workspace/neutron-clang"
           mkdir -p "$CLANG_DIR"
-          URL=$(curl -fsSL --compressed --max-time 30 \
-            "https://api.github.com/repos/Neutron-Toolchains/clang-build-catalogue/releases/latest" \
-            | jq -r '.assets[] | select(.name | endswith(".tar.zst")) | .browser_download_url' | head -n 1)
-          [ -n "$URL" ] || { echo "[-] FATAL: Neutron Clang release asset not found."; exit 1; }
-
-          echo ">>> Downloading Neutron Clang: $URL"
-          curl -fsSL --compressed --max-time 300 "$URL" -o /tmp/neutron-clang.tar.zst
+          # Pinned release avoids unauthenticated GitHub API rate limits (403)
+          NEUTRON_URL="https://github.com/Neutron-Toolchains/clang-build-catalogue/releases/download/06092026/neutron-clang-06092026.tar.zst"
+          echo ">>> Downloading Neutron Clang: $NEUTRON_URL"
+          curl -fsSL --compressed --retry 3 --retry-delay 3 --retry-all-errors --max-time 300 "$NEUTRON_URL" -o /tmp/neutron-clang.tar.zst
           zstd -dc /tmp/neutron-clang.tar.zst | tar -xf - -C "$CLANG_DIR"
           rm -f /tmp/neutron-clang.tar.zst
 
