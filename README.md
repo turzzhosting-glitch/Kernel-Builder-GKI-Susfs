@@ -20,6 +20,7 @@ The target is fixed: the workflow always syncs `common-android12-5.10-lts` and b
 * **Security Hardening (Always On):** Applies WildKernels' ptrace `ptrace_message` leak fix and Unicode normalization bypass / font leak fix, and integrates Baseband Guard (`CONFIG_BBG=y`) for partition protection.
 * **Root/Kernel Stealth (Always On):** Hides `/dev/socket/adbd` and `jdwp-control` sockets from app UIDs (`/proc/net/unix`, `readdir`, `AF_UNIX` bind/connect), disables SUSFS kernel logging (`CONFIG_KSU_SUSFS_ENABLE_LOG=n`), and pins `CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y`.
 * **Neutron Clang KMI Compatibility (Always On):** Keeps `__stack_chk_guard` exported on arm64 5.10 when `CONFIG_STACKPROTECTOR_PER_TASK` is auto-enabled by Neutron Clang 24, preserving stock GKI KMI symbol list.
+* **Generic Memory & F2FS Boost (Always On):** arm64 `memcpy` prefetch, `clear_page` 16B alignment, scalar `memcmp`, 64B kernfs stack buffer, lower `vfs_cache_pressure`, faster `int_sqrt`; F2FS ATGC + GC_MERGE by default, `min_fsync_blocks=20`, congestion timeout 6ms, GC urgent sleep 50ms.
 * **Custom `uname` Identity:** Optionally override the kernel release suffix (`uname -r`) and build timestamp (`uname -v`), or leave blank to preserve the official Google kernel commit hash and timestamp.
 * **Flexible Packaging:** Outputs a ready-to-flash `AnyKernel3` (AK3) zip by default. Supply a direct full OTA ZIP URL to extract the stock `boot.img`, swap in the compiled `Image` with `magiskboot`, and package both the repacked `boot.img` and an AK3 zip.
 

@@ -555,6 +555,20 @@ jobs:
           git apply --check "$KMI_PATCH"
           git apply "$KMI_PATCH"
 
+      - name: Inject Generic Memory & F2FS Optimizations
+        run: |
+          set -euo pipefail
+          OPT_PATCH="$(pwd)/tools/mem_f2fs/mem_f2fs_5.10.patch"
+          if [ ! -f "$OPT_PATCH" ]; then
+            echo "[-] FATAL: Memory/F2FS optimization patch not found: $OPT_PATCH"
+            exit 1
+          fi
+          cd kernel_workspace/common
+          echo ">>> Applying generic memory + F2FS boost optimizations..."
+          git apply --check "$OPT_PATCH"
+          git apply "$OPT_PATCH"
+          echo ">>> Memory/F2FS optimizations applied successfully."
+
       - name: Configure Kconfigs
         env:
           ENABLE_NOMOUNT: ${{ inputs.enable_nomount != 'No' }}
