@@ -84,8 +84,8 @@ def main():
         if match:
             android_ver, base_ver, date_str = match.groups()
             
-            # Exclude legacy kernels (4.x, 5.4) - GKI 2.0 started with 5.10
-            if base_ver.startswith("4.") or base_ver in ["5.4"]:
+            # This builder only tracks 5.10 on the android12 manifest branches
+            if base_ver != "5.10" or android_ver != "android12":
                 continue
                 
             valid_branches.append({

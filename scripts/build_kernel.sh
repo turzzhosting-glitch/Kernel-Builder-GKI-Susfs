@@ -4,9 +4,14 @@ set -euo pipefail
 
 ENABLE_NOMOUNT=${ENABLE_NOMOUNT:-false}
 ENABLE_NET_OPTS=${ENABLE_NET_OPTS:-false}
-BASE_VER=${BASE_VER:-}
+BASE_VER=${BASE_VER:-5.10}
 
-echo "=== Initializing Execution Engine ==="
+if [ "$BASE_VER" != "5.10" ]; then
+    echo "[-] Error: This builder is locked to kernel 5.10 (android12-5.10-lts). Got BASE_VER=${BASE_VER}." >&2
+    exit 1
+fi
+
+echo "=== Initializing Execution Engine (Kernel ${BASE_VER} / android12-5.10-lts) ==="
 
 cd kernel_workspace
 mkdir -p ../out out/dist
@@ -18,23 +23,15 @@ echo ">>> Target Release Suffix : -g${OFFICIAL_HASH}"
 
 echo ">>> Hard-stamping release suffix and timestamp into Kleaf & Kbuild scripts (BASE_VER=${BASE_VER})..."
 
-# 1. Release Suffix (-g<hash>-ab<id>): Branch by BASE_VER to prevent double-stamping
-if [ "$BASE_VER" = "6.6" ] || [ "$BASE_VER" = "6.12" ] || [ "$BASE_VER" = "6.18" ]; then
-    if [ -f "build/kernel/kleaf/impl/stamp.bzl" ]; then
-        sed -i "s/stable_scmversion_cmd = _get_status_at_path.*/stable_scmversion_cmd = \"echo -g${OFFICIAL_HASH}\"/g" build/kernel/kleaf/impl/stamp.bzl
-        sed -i "s/-maybe-dirty//g" build/kernel/kleaf/impl/stamp.bzl
-        echo "  -> Patched stamp.bzl scmversion for $BASE_VER"
-    fi
-else
-    if [ -f "common/scripts/setlocalversion" ]; then
-        sed -i 's/echo "\$res"/res="${res%%-g*}"; res="${res%-maybe-dirty}"; res="${res%-dirty}"; echo "${res}-g'"${OFFICIAL_HASH}"'"/g' common/scripts/setlocalversion
-        sed -i 's/echo "\${res}"/res="${res%%-g*}"; res="${res%-maybe-dirty}"; res="${res%-dirty}"; echo "${res}-g'"${OFFICIAL_HASH}"'"/g' common/scripts/setlocalversion
-        echo "  -> Patched setlocalversion tail for $BASE_VER:"
-        tail -n 3 common/scripts/setlocalversion || true
-    fi
+# 1. Release Suffix (-g<hash>-ab<id>) for 5.10 Kbuild
+if [ -f "common/scripts/setlocalversion" ]; then
+    sed -i 's/echo "\$res"/res="${res%%-g*}"; res="${res%-maybe-dirty}"; res="${res%-dirty}"; echo "${res}-g'"${OFFICIAL_HASH}"'"/g' common/scripts/setlocalversion
+    sed -i 's/echo "\${res}"/res="${res%%-g*}"; res="${res%-maybe-dirty}"; res="${res%-dirty}"; echo "${res}-g'"${OFFICIAL_HASH}"'"/g' common/scripts/setlocalversion
+    echo "  -> Patched setlocalversion tail for $BASE_VER:"
+    tail -n 3 common/scripts/setlocalversion || true
 fi
 
-# 2. Build Timestamp (uname -v): common/init/Makefile (6.1 / 6.6 / 6.12) & mkcompile_h (5.10 / 5.15)
+# 2. Build Timestamp (uname -v): common/init/Makefile & mkcompile_h (5.10 uses mkcompile_h)
 if [ -f "common/init/Makefile" ] && grep -q "^build-timestamp =" common/init/Makefile; then
     sed -i "s|^build-timestamp = .*|build-timestamp = ${BUILD_TIMESTAMP}|g" common/init/Makefile
     echo "  -> Patched common/init/Makefile:"
@@ -49,54 +46,28 @@ echo ">>> Marking repo as clean (sanitizes all custom configuration & source mod
 # Dynamically safeguards all modifications 
 git -C common ls-files -m | xargs -r git -C common update-index --assume-unchanged
 
-# Build method 
-if [ "$BASE_VER" != "5.10" ] && [ -f "tools/bazel" ]; then
-    echo ">>> Modern Kleaf/Bazel ecosystem detected for $BASE_VER..."
-    
-    # 5.15 Kleaf doesn't support the --notrim wrapper flag. 
-    # (configure_kconfigs.sh handles it physically via the dictionary injection)
-    TRIM_FLAGS=""
-    if [ "$BASE_VER" = "5.15" ]; then
-        echo "  -> 5.15 detected. Relying on physical Bazel dictionary patch (omitting --notrim)..."
-    else
-        TRIM_FLAGS="--notrim"
-    fi
-    
-    # Enforce standard sandboxing, disable trimming dynamically, and inject MAKEFLAGS
-    tools/bazel run --config=stamp \
-      $TRIM_FLAGS \
-      --action_env=SOURCE_DATE_EPOCH="$OFFICIAL_DATE" \
-      --action_env=KBUILD_BUILD_TIMESTAMP="$BUILD_TIMESTAMP" \
-      --action_env=STABLE_BUILD_VERSION="-g$OFFICIAL_HASH" \
-      --action_env=KLEAF_KERNEL_BUILD_VERSION="-g$OFFICIAL_HASH" \
-      --action_env=KLEAF_SKIP_ABI_CHECKS=true \
-      --action_env=KLEAF_USER=android-build \
-      //common:kernel_aarch64_dist \
-      -- \
-      --destdir=out/dist
+# Build method: 5.10 uses the legacy Hermetic Make build.sh orchestrator
+echo ">>> Legacy Hermetic Make ecosystem detected (5.10 / android12-5.10-lts)..."
+
+mkdir -p out/dist
+export DIST_DIR="out/dist"
+
+# Export standard environment variables for legacy build.sh
+export KERNEL_DIR="common"
+export BUILD_CONFIG="common/build.config.gki.aarch64"
+export SOURCE_DATE_EPOCH="$OFFICIAL_DATE"
+export KBUILD_BUILD_TIMESTAMP="$BUILD_TIMESTAMP"
+
+# Inject official hash and Make overrides
+export EXTRA_LINUX_VERSION="-g${OFFICIAL_HASH}"
+
+# Run the legacy orchestration script
+if [ -f "build/build.sh" ]; then
+    echo "[+] Invoking build/build.sh..."
+    bash build/build.sh
 else
-    echo ">>> Legacy Hermetic Make ecosystem detected (5.10 or fallback)..."
-    
-    mkdir -p out/dist
-    export DIST_DIR="out/dist"
-    
-    # Export standard environment variables for legacy build.sh
-    export KERNEL_DIR="common"
-    export BUILD_CONFIG="common/build.config.gki.aarch64"
-    export SOURCE_DATE_EPOCH="$OFFICIAL_DATE"
-    export KBUILD_BUILD_TIMESTAMP="$BUILD_TIMESTAMP"
-    
-    # Inject official hash and Make overrides
-    export EXTRA_LINUX_VERSION="-g${OFFICIAL_HASH}"
-    
-    # Run the legacy orchestration script
-    if [ -f "build/build.sh" ]; then
-        echo "[+] Invoking build/build.sh..."
-        bash build/build.sh
-    else
-        echo "[-] ERROR: Legacy build/build.sh orchestrator not found!" >&2
-        exit 1
-    fi
+    echo "[-] ERROR: Legacy build/build.sh orchestrator not found!" >&2
+    exit 1
 fi
 
 IMAGE_PATH="$(find out/dist -type f -name 'Image' -print -quit)"

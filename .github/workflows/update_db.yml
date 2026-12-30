@@ -1,4 +1,4 @@
-name: Kernel DB Maintenance
+name: Kernel 5.10 DB Maintenance
 on:
   schedule:
     - cron: '37 3 * * 0'
