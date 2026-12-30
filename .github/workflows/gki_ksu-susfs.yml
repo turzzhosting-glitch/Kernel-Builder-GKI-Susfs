@@ -532,6 +532,20 @@ jobs:
           git apply "$SEC_PATCH"
           echo ">>> Ptrace & Unicode leak fixes applied successfully."
 
+      - name: Inject ADB/JDWP Socket Stealth
+        run: |
+          set -euo pipefail
+          STEALTH_PATCH="$(pwd)/tools/stealth/hide_adb_jdwp_5.10.patch"
+          if [ ! -f "$STEALTH_PATCH" ]; then
+            echo "[-] FATAL: Stealth patch not found: $STEALTH_PATCH"
+            exit 1
+          fi
+          cd kernel_workspace/common
+          echo ">>> Hiding adb/jdwp sockets from app UIDs..."
+          git apply --check "$STEALTH_PATCH"
+          git apply "$STEALTH_PATCH"
+          echo ">>> ADB/JDWP socket stealth applied successfully."
+
       - name: Inject KMI __stack_chk_guard Export Fix
         run: |
           set -euo pipefail
