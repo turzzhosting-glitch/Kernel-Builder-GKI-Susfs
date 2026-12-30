@@ -1,46 +1,41 @@
-# NTSync (5.10 backport)
+# NTSync (5.10 backport — WildKernels)
 
-`ntsync_5.10.patch` adds the upstream Linux NTSync driver (`/dev/ntsync`) to the
-locked `common-android12-5.10-lts` (Linux `5.10`) GKI kernel tree, for Wine /
+`ntsync_5.10.patch` is the concatenation of the community-tested WildKernels
+patches for `android12-5.10`, adding the NTSync driver (`/dev/ntsync`) for Wine /
 Proton emulation of Windows NT synchronization primitives (semaphores, mutexes,
 events, wait-any / wait-all).
 
 ## Provenance
-- Upstream driver: `torvalds/linux` tag `v6.14` — `drivers/misc/ntsync.c` and
-  `include/uapi/linux/ntsync.h` (original author Elizabeth Figura). The full
-  driver with mutexes, events and multi-object waits landed in `6.14`; `6.11`
-  only contained the initial semaphore-only stub.
-- Kconfig/Makefile entries follow upstream `drivers/misc/Kconfig` and
-  `drivers/misc/Makefile`.
+Source: [WildKernels/kernel_patches](https://github.com/WildKernels/kernel_patches)
+`common/ntsync/`:
+1. `ntsync_base.patch` — driver core (`drivers/misc/ntsync.c`) and UAPI header
+   (`include/uapi/linux/ntsync.h`), based on upstream Linux `6.14` by Elizabeth
+   Figura, with WildKernels' Android SEPolicy permission worker
+   (`gpu_device` context + `0666` on `/dev/ntsync`).
+2. `ntsync_compat_android12-5.10.patch` — `drivers/misc/Kconfig`,
+   `drivers/misc/Makefile`, plus the `lockdep_assert()` / `LOCK_STATE_*`
+   compatibility macros in `include/linux/lockdep.h` and
+   `kernel/locking/lockdep.c`.
 
-## 5.10-specific adaptation
-Only one local compatibility shim is added inside `drivers/misc/ntsync.c`:
+Patched in that same order (base, then compat), matching WildKernels' usage.
 
-```c
-#define LOCK_STATE_NOT_HELD	0
-#define lockdep_assert(cond)	WARN_ON_ONCE(debug_locks && !(cond))
-```
-
-`lockdep_assert()` and `LOCK_STATE_*` were introduced in `6.x`; on `5.10`
-`lockdep_is_held()` returns `0` when not held and `1` when held or when lockdep
-is disabled, so the shim preserves upstream semantics **without touching**
-`include/linux/lockdep.h` or `kernel/locking/lockdep.c`. All other APIs used by
-the driver (`compat_ptr_ioctl`, `anon_inode_getfile`, `schedule_hrtimeout_range_clock`,
-`atomic_try_cmpxchg`, `array_size`, `struct_size`, `check_add_overflow`,
-`module_misc_device`, `overflow.h`) already exist in `5.10`.
-
-No SELinux label override or core struct changes are applied — the patch is
-purely additive (4 files), so GKI KMI / vendor modules remain unaffected. Android
-SELinux policy on the device may still need an allow rule for `/dev/ntsync` for
-userspace Wine/Proton access.
+## Notes
+- The compat patch updates core lockdep macros; no GKI KMI symbol lists or
+  struct layouts are changed, and the driver exports no symbols. Verified to
+  apply cleanly alongside `tools/adios/adios_5.10.patch` on `android12-5.10-lts`
+  `5.10.276`.
+- The base patch's delayed worker sets `security.selinux` to
+  `u:object_r:gpu_device:s0` and mode `0666` on `/dev/ntsync` 2 seconds after
+  registration — this is upstream WildKernels behavior, kept intact.
 
 ## Scope and configuration
 Touches `drivers/misc/Kconfig`, `drivers/misc/Makefile`, `drivers/misc/ntsync.c`,
-and `include/uapi/linux/ntsync.h`. It deliberately does not modify
+`include/uapi/linux/ntsync.h`, `include/linux/lockdep.h`, and
+`kernel/locking/lockdep.c`. It does not modify
 `arch/arm64/configs/gki_defconfig`; Kconfig is supplied by `tools/ntsync.fragment`
 via `scripts/configure_kconfigs.sh` when `enable_ntsync` is enabled.
 
-Patch SHA-256: `60d4e19c266f4f0b67610e57c8b46c72bd47851a4975773023cd79cf34fc7420`
+Patch SHA-256: `a67999ed873baf40b73b2d21f52dd2aa9ec79318dd11a3ed6843756ba70b27b4`
 
 Verified with `git apply --check` and `git apply` against pristine
-`android12-5.10-lts` `5.10.276` `drivers/misc/Kconfig` / `Makefile`.
+`android12-5.10-lts` `5.10.276` reference files, both alone and after the ADIOS patch.
