@@ -7,6 +7,7 @@ ENABLE_NET_OPTS=${ENABLE_NET_OPTS:-false}
 ENABLE_ADIOS=${ENABLE_ADIOS:-false}
 ENABLE_NTSYNC=${ENABLE_NTSYNC:-false}
 ENABLE_FS_OPTS=${ENABLE_FS_OPTS:-false}
+USE_NEUTRON_CLANG=${USE_NEUTRON_CLANG:-false}
 BASE_VER=${BASE_VER:-5.10}
 
 if [ "$BASE_VER" != "5.10" ]; then
@@ -67,7 +68,14 @@ export EXTRA_LINUX_VERSION="-g${OFFICIAL_HASH}"
 # Run the legacy orchestration script
 if [ -f "build/build.sh" ]; then
     echo "[+] Invoking build/build.sh..."
-    bash build/build.sh
+    if [ "$USE_NEUTRON_CLANG" = "true" ]; then
+        # Neutron Clang 24 crashes on host tools under the legacy hermetic
+        # --sysroot HOSTCFLAGS; build host tools with system GCC instead.
+        # Kernel targets still use Neutron Clang via LLVM=1 (CC=clang).
+        bash build/build.sh HOSTCC=gcc HOSTCXX=g++ HOSTCFLAGS= HOSTLDFLAGS=
+    else
+        bash build/build.sh
+    fi
 else
     echo "[-] ERROR: Legacy build/build.sh orchestrator not found!" >&2
     exit 1

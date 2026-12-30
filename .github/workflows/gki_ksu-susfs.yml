@@ -667,6 +667,7 @@ jobs:
           MAKEFLAGS: "-j8"
           # Neutron Clang 24 may emit new warnings on 5.10; keep them visible but non-fatal
           KCFLAGS: "-Wno-error"
+          USE_NEUTRON_CLANG: "true"
           ROOT_MANAGER: ${{ inputs.root_manager }}
         run: |
           # Injecting the REAL Google identity into the script session
