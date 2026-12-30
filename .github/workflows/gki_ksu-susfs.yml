@@ -544,6 +544,10 @@ jobs:
           echo ">>> Hiding adb/jdwp sockets from app UIDs..."
           git apply --check "$STEALTH_PATCH"
           git apply "$STEALTH_PATCH"
+          # SUSFS v2.4.0 @47d8a8e forgets _RL log stubs when ENABLE_LOG=n
+          RL_PATCH="$(pwd)/tools/stealth/susfs_log_rl_stub_5.10.patch"
+          git apply --check "$RL_PATCH"
+          git apply "$RL_PATCH"
           echo ">>> ADB/JDWP socket stealth applied successfully."
 
       - name: Inject KMI __stack_chk_guard Export Fix

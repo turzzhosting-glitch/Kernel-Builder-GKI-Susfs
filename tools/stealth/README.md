@@ -21,7 +21,15 @@ abstract `jdwp-control` sockets from `readdir`, `AF_UNIX` bind/connect, and
 - `CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y` — pins compile-time removal of
   ksu/susfs symbols from `/proc/kallsyms` (upstream default is already `y`).
 
-Patch SHA-256: `ef3bf5673885a722fbae3eab700065043b4765da9503fd7f7680fd01b53f8446`
+## SUSFS `_RL` log stub fix (`susfs_log_rl_stub_5.10.patch`)
+SUSFS v2.4.0 @ `47d8a8e` defines `SUSFS_LOGI_RL()` / `SUSFS_LOGE_RL()` only
+inside `#ifdef CONFIG_KSU_SUSFS_ENABLE_LOG`, but uses them in `fs/susfs.c:82`
+and `:153`. With our `CONFIG_KSU_SUSFS_ENABLE_LOG=n`, Neutron Clang failed with
+`implicit declaration of function 'SUSFS_LOGI_RL'`. This 2-line patch adds the
+matching empty stubs in the `#else` branch so logging stays fully off.
+
+Patch SHA-256 (hide_adb_jdwp_5.10.patch): `ef3bf5673885a722fbae3eab700065043b4765da9503fd7f7680fd01b53f8446`
+Patch SHA-256 (susfs_log_rl_stub_5.10.patch): `a7637e18c1bd833e620917315f0cead79f86f3a653f69a5ba38fb291875c056c`
 
 Verified with `git apply --check` against pristine 5.10.276 `fs/readdir.c` +
 `net/unix/af_unix.c`, SUSFS v2.4.0 `fs/susfs.c` + `include/linux/susfs_def.h`,
