@@ -284,6 +284,31 @@ jobs:
             echo ">>> Captured Default Date: $DEFAULT_DATE"
           fi
 
+      - name: Setup Neutron Clang
+        run: |
+          set -euo pipefail
+          command -v zstd >/dev/null || sudo apt-get install -qq -y zstd
+
+          CLANG_DIR="kernel_workspace/neutron-clang"
+          mkdir -p "$CLANG_DIR"
+          URL=$(curl -fsSL --compressed --max-time 30 \
+            "https://api.github.com/repos/Neutron-Toolchains/clang-build-catalogue/releases/latest" \
+            | jq -r '.assets[] | select(.name | endswith(".tar.zst")) | .browser_download_url' | head -n 1)
+          [ -n "$URL" ] || { echo "[-] FATAL: Neutron Clang release asset not found."; exit 1; }
+
+          echo ">>> Downloading Neutron Clang: $URL"
+          curl -fsSL --compressed --max-time 300 "$URL" -o /tmp/neutron-clang.tar.zst
+          zstd -dc /tmp/neutron-clang.tar.zst | tar -xf - -C "$CLANG_DIR"
+          rm -f /tmp/neutron-clang.tar.zst
+
+          [ -x "$CLANG_DIR/bin/clang" ] || { echo "[-] FATAL: neutron-clang/bin/clang missing."; exit 1; }
+          "$CLANG_DIR/bin/clang" --version | head -n 2
+
+          # Legacy build.sh builds a hermetic PATH from CLANG_PREBUILT_BIN,
+          # relative to kernel_workspace/ (ROOT_DIR). Override the AOSP clang.
+          echo 'CLANG_PREBUILT_BIN=neutron-clang/bin' >> kernel_workspace/common/build.config.common
+          echo ">>> Neutron Clang wired into build.config.common"
+
       - name: Calculate Dynamic SuSFS Branch
         if: inputs.root_manager != 'Stock' && inputs.enable_ksu_susfs == true
         run: |
@@ -598,6 +623,8 @@ jobs:
           # ThinLTO is GKI-compatible (CFI stays on) and much faster than FullLTO
           LTO: thin
           MAKEFLAGS: "-j8"
+          # Neutron Clang 24 may emit new warnings on 5.10; keep them visible but non-fatal
+          KCFLAGS: "-Wno-error"
           ROOT_MANAGER: ${{ inputs.root_manager }}
         run: |
           # Injecting the REAL Google identity into the script session

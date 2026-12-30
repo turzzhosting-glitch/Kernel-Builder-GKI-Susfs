@@ -53,7 +53,7 @@ If you want to customize the build beyond the workflow toggles, place your files
 | **Full OTA ZIP URL (Optional)** | Leave blank to output a standalone `AnyKernel3` zip (`<RootManager>-5.10-AK3`). Provide a direct full OTA ZIP URL to output a repacked `boot.img`, an AK3 zip, and `repack_metadata.txt`. |
 | **Custom `uname -r` (Optional)** | Override the kernel release hash/build suffix (e.g., `5.10.276-android12-11-g9dd05ae3a1de-ab16261587`). Leave blank to use the synced Google commit hash. |
 | **Custom `uname -v` (Optional)** | Override the kernel build timestamp using a `uname -v` string (e.g., `#1 SMP PREEMPT Thu Sep  3 03:59:00 UTC 2026`) or Unix epoch. Leave blank to use the synced Google commit date. |
-| **Fast Build Defaults** | Uses GKI-compatible ThinLTO (CFI kept), `-j8` make parallelism, `-j12` repo sync, compressed/time-bounded API downloads, and skips OTA validation when the OTA URL is blank. |
+| **Fast Build Defaults** | Uses **Neutron Clang** (latest Clang 24 release), GKI-compatible ThinLTO (CFI kept), `-j8` make parallelism, `-j12` repo sync, compressed/time-bounded API downloads, and skips OTA validation when the OTA URL is blank. |
 
 4. Click **Run workflow**.
 
