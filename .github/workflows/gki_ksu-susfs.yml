@@ -100,6 +100,7 @@ on:
 env:
   MANIFEST_URL: https://android.googlesource.com/kernel/manifest
   OTA_URL: ${{ inputs.ota_url }}
+  REPACK_ENABLED: "false"
   # Target is locked to kernel 5.10 on the GKI android12-5.10-lts branch
   TARGET_VERSION: "5.10"
   BASE_VER: "5.10"
@@ -108,13 +109,14 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Full GKI 5.10 build (CONFIG_LTO_CLANG_FULL + KASAN) can exceed the 60m default
+    # Safety ceiling; default thin LTO + -j6 finishes much faster than 60m
     timeout-minutes: 180
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
 
       - name: Evaluate OTA URL for payload.bin compatibility
+        if: inputs.ota_url != ''
         run: |
           sudo apt-get install -qq -y python3-venv > /dev/null
           python3 -m venv .venv
@@ -592,6 +594,9 @@ jobs:
           ENABLE_ADIOS: ${{ inputs.enable_adios }}
           ENABLE_NTSYNC: ${{ inputs.enable_ntsync }}
           ENABLE_FS_OPTS: ${{ inputs.enable_fs_opts }}
+          # ThinLTO is GKI-compatible (CFI stays on) and much faster than FullLTO
+          LTO: thin
+          MAKEFLAGS: "-j6"
           ROOT_MANAGER: ${{ inputs.root_manager }}
         run: |
           # Injecting the REAL Google identity into the script session
