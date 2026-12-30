@@ -67,11 +67,10 @@ index 588c1ed..1e6f644 100644
 diff --git a/fs/susfs.c b/fs/susfs.c
 --- a/fs/susfs.c
 +++ b/fs/susfs.c
-@@ -367,6 +367,19 @@
- 
- 	if (uid < 10000) {
+@@ -372,6 +372,19 @@
+ 	// Make sure root allowed apps can always see the sus paths.
+ 	if (!current->seccomp.mode)
  		return false;
-+	}
 +
 +	if (unlikely(S_ISSOCK(inode->i_mode) && susfs_is_current_app_uid())) {
 +		struct dentry *dentry;
@@ -84,9 +83,10 @@ diff --git a/fs/susfs.c b/fs/susfs.c
 +			return true;
 +		}
 +		rcu_read_unlock();
- 	}
++	}
  
  	if (!inode->i_mapping) {
+ 		SUSFS_LOGE("inode->i_mapping is NULL\n");
 diff --git a/net/unix/af_unix.c b/net/unix/af_unix.c
 index 5ce6008..efb58be 100644
 --- a/net/unix/af_unix.c
