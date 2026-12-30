@@ -306,14 +306,8 @@ jobs:
 
           # Legacy build.sh builds a hermetic PATH from CLANG_PREBUILT_BIN,
           # relative to kernel_workspace/ (ROOT_DIR). Override the AOSP clang.
-          # ADDITIONAL_HOST_TOOLS lets _setup_env.sh symlink system gcc/g++
-          # into the hermetic host_tools dir (used for host tools with Neutron Clang).
-          cat >> kernel_workspace/common/build.config.common <<'EOF'
-
-          CLANG_PREBUILT_BIN=neutron-clang/bin
-          ADDITIONAL_HOST_TOOLS="gcc g++"
-          EOF
-          echo ">>> Neutron Clang + host gcc/g++ wired into build.config.common"
+          echo 'CLANG_PREBUILT_BIN=neutron-clang/bin' >> kernel_workspace/common/build.config.common
+          echo ">>> Neutron Clang wired into build.config.common"
 
       - name: Setup Baseband Guard (BBG)
         run: |

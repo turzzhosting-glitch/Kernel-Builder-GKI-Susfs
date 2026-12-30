@@ -69,10 +69,10 @@ export EXTRA_LINUX_VERSION="-g${OFFICIAL_HASH}"
 if [ -f "build/build.sh" ]; then
     echo "[+] Invoking build/build.sh..."
     if [ "$USE_NEUTRON_CLANG" = "true" ]; then
-        # Neutron Clang 24 crashes on host tools under the legacy hermetic
-        # --sysroot HOSTCFLAGS; build host tools with system GCC instead.
-        # Kernel targets still use Neutron Clang via LLVM=1 (CC=clang).
-        bash build/build.sh HOSTCC=gcc HOSTCXX=g++ HOSTCFLAGS= HOSTLDFLAGS=
+        # Neutron Clang 24 crashes on the legacy hermetic --sysroot HOSTCFLAGS.
+        # Clear only those host flags so Neutron Clang (HOSTCC=clang via LLVM=1)
+        # compiles both host tools and kernel with system headers.
+        bash build/build.sh HOSTCFLAGS= HOSTLDFLAGS=
     else
         bash build/build.sh
     fi
