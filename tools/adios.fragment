@@ -1,0 +1,2 @@
+# ADIOS I/O scheduler (5.10 backport, built-in)
+CONFIG_MQ_IOSCHED_ADIOS=y

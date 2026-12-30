@@ -4,6 +4,7 @@ set -euo pipefail
 
 ENABLE_NOMOUNT=${ENABLE_NOMOUNT:-false}
 ENABLE_NET_OPTS=${ENABLE_NET_OPTS:-false}
+ENABLE_ADIOS=${ENABLE_ADIOS:-false}
 BASE_VER=${BASE_VER:-5.10}
 
 if [ "$BASE_VER" != "5.10" ]; then
@@ -95,7 +96,7 @@ else
 fi
 
 # --- DYNAMIC KCONFIG VALIDATION REPORT ---
-if [ "$ENABLE_NOMOUNT" = "true" ] || [ "$ENABLE_NET_OPTS" = "true" ]; then
+if [ "$ENABLE_NOMOUNT" = "true" ] || [ "$ENABLE_NET_OPTS" = "true" ] || [ "$ENABLE_ADIOS" = "true" ]; then
     echo "::group::Custom Kconfig Integration Report"
     echo ""
     echo "=============================================="

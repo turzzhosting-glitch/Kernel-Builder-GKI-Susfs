@@ -14,6 +14,7 @@ The target is fixed: the workflow always syncs `common-android12-5.10-lts` and b
 * **SuSFS Integration:** Automated common-side SuSFS patching (`gki-android12-5.10-dev`) and rejection handling for 5.10.
 * **NoMount VFS:** Pulls the latest NoMount kernel source, compiles it into the kernel, and bundles the matching flashable `NoMount-KSU-Module` artifact.
 * **Network Optimizations:** One-click injection of BBR congestion control, CAKE queuing, TCP FastOpen, and ECN, along with `5.10` user patches.
+* **ADIOS I/O Scheduler (Optional):** Applies a validated ADIOS `3.3.0` backport for kernel `5.10` and builds it in as `CONFIG_MQ_IOSCHED_ADIOS=y`. Optionally enables it as the default scheduler via `CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y`.
 * **Custom `uname` Identity:** Optionally override the kernel release suffix (`uname -r`) and build timestamp (`uname -v`), or leave blank to preserve the official Google kernel commit hash and timestamp.
 * **Flexible Packaging:** Outputs a ready-to-flash `AnyKernel3` (AK3) zip by default. Supply a direct full OTA ZIP URL to extract the stock `boot.img`, swap in the compiled `Image` with `magiskboot`, and package both the repacked `boot.img` and an AK3 zip.
 
@@ -42,6 +43,8 @@ If you want to customize the build beyond the workflow toggles, place your files
 | **Root Environment** | Choose `KernelSU-Next`, `SukiSU-Nova`, `BakaSU`, `KernelSU`, or `Stock`. |
 | **Integrate Root Manager and SUSFS?** | Enabled by default. Injects the selected root manager and SuSFS *(ignored when `Stock` is selected; select the `main` channel to integrate root without SuSFS)*. |
 | **Inject Network Optimizations (BBR, CAKE, FastOpen, ECN)** | Enables network optimization configs, injects `tools/user_source/`, and applies matching patches from `tools/user_patches/`. |
+| **Inject ADIOS I/O Scheduler** | Applies `tools/adios/adios_5.10.patch` (ADIOS `3.3.0` 5.10 backport) and builds ADIOS as a built-in I/O scheduler (`CONFIG_MQ_IOSCHED_ADIOS=y`). Disabled by default. |
+| **Set ADIOS as default I/O scheduler** | Additionally sets ADIOS as the default MQ I/O scheduler (`CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y`). Requires **Inject ADIOS I/O Scheduler** to be enabled. |
 | **Inject nomount VFS module** | Fetches the latest NoMount kernel source, compiles it into the kernel, and downloads the latest `NoMount-KSU-Module` release artifact. |
 | **Full OTA ZIP URL (Optional)** | Leave blank to output a standalone `AnyKernel3` zip (`<RootManager>-5.10-AK3`). Provide a direct full OTA ZIP URL to output a repacked `boot.img`, an AK3 zip, and `repack_metadata.txt`. |
 | **Custom `uname -r` (Optional)** | Override the kernel release hash/build suffix (e.g., `5.10.276-android12-11-g9dd05ae3a1de-ab16261587`). Leave blank to use the synced Google commit hash. |

@@ -72,6 +72,18 @@ on:
         required: false
         type: boolean
         default: false
+
+      enable_adios:
+        description: "Inject ADIOS I/O Scheduler (5.10 backport, built-in)"
+        required: false
+        type: boolean
+        default: false
+
+      adios_default:
+        description: "Set ADIOS as the default I/O scheduler (requires Enable ADIOS)"
+        required: false
+        type: boolean
+        default: false
         
 env:
   MANIFEST_URL: https://android.googlesource.com/kernel/manifest
@@ -394,10 +406,27 @@ jobs:
         run: |
           bash ./scripts/fix_susfs_rejections.sh
 
+      - name: Inject ADIOS I/O Scheduler
+        if: inputs.enable_adios == true
+        run: |
+          set -euo pipefail
+          ADIOS_PATCH="$(pwd)/tools/adios/adios_5.10.patch"
+          if [ ! -f "$ADIOS_PATCH" ]; then
+            echo "[-] FATAL: ADIOS patch not found: $ADIOS_PATCH"
+            exit 1
+          fi
+          cd kernel_workspace/common
+          echo ">>> Applying ADIOS 3.3.0 5.10 backport..."
+          git apply --check "$ADIOS_PATCH"
+          git apply "$ADIOS_PATCH"
+          echo ">>> ADIOS patch applied successfully."
+
       - name: Configure Kconfigs
         env:
           ENABLE_NOMOUNT: ${{ inputs.enable_nomount != 'No' }}
           ENABLE_NET_OPTS: ${{ inputs.enable_net_opts }}
+          ENABLE_ADIOS: ${{ inputs.enable_adios }}
+          ADIOS_DEFAULT: ${{ inputs.adios_default }}
         run: |
           chmod +x scripts/configure_kconfigs.sh
           ./scripts/configure_kconfigs.sh
@@ -514,6 +543,7 @@ jobs:
         env:
           ENABLE_NOMOUNT: ${{ inputs.enable_nomount != 'No' }}
           ENABLE_NET_OPTS: ${{ inputs.enable_net_opts }}
+          ENABLE_ADIOS: ${{ inputs.enable_adios }}
           ROOT_MANAGER: ${{ inputs.root_manager }}
         run: |
           # Injecting the REAL Google identity into the script session

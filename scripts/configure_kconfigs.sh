@@ -4,10 +4,17 @@ set -euo pipefail
 
 ENABLE_NOMOUNT=${ENABLE_NOMOUNT:-false}
 ENABLE_NET_OPTS=${ENABLE_NET_OPTS:-false}
+ENABLE_ADIOS=${ENABLE_ADIOS:-false}
+ADIOS_DEFAULT=${ADIOS_DEFAULT:-false}
 BASE_VER=${BASE_VER:-5.10}
 
 if [ "$BASE_VER" != "5.10" ]; then
     echo "[-] Error: This builder is locked to kernel 5.10 (android12-5.10-lts). Got BASE_VER=${BASE_VER}." >&2
+    exit 1
+fi
+
+if [ "$ADIOS_DEFAULT" = "true" ] && [ "$ENABLE_ADIOS" != "true" ]; then
+    echo "[-] Error: ADIOS_DEFAULT=true requires ENABLE_ADIOS=true." >&2
     exit 1
 fi
 
@@ -40,6 +47,20 @@ cd common
         cat "../../tools/net_opts.fragment" >> "$COMBINED_FRAG"
         echo "" >> "$COMBINED_FRAG"
     fi
+
+    if [ "$ENABLE_ADIOS" = "true" ]; then
+        if [ ! -f "../../tools/adios.fragment" ]; then
+            echo "[-] Error: tools/adios.fragment not found." >&2
+            exit 1
+        fi
+        echo ">>> Appending ADIOS I/O scheduler Kconfigs..."
+        cat "../../tools/adios.fragment" >> "$COMBINED_FRAG"
+        if [ "$ADIOS_DEFAULT" = "true" ]; then
+            echo ">>> Enabling ADIOS as the default I/O scheduler..."
+            echo "CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y" >> "$COMBINED_FRAG"
+        fi
+        echo "" >> "$COMBINED_FRAG"
+    fi
     
     # 4. INTEGRATE COMBINED KCONFIG FRAGMENT
     if [ -s "$COMBINED_FRAG" ]; then
@@ -52,8 +73,14 @@ cd common
 
         echo ">>> Injecting Legacy 5.10 Kconfig Fragment..."
         cp "$COMBINED_FRAG" arch/arm64/configs/custom_legacy.fragment
-        if ! grep -q 'custom_legacy.fragment' build.config.gki.aarch64; then
-            echo 'EXTRA_DEFCONFIG_FRAGMENTS="custom_legacy.fragment"' >> build.config.gki.aarch64
+        # Legacy build.sh does not consume EXTRA_DEFCONFIG_FRAGMENTS; merge the
+        # fragment into .config in POST_DEFCONFIG_CMDS after check_defconfig.
+        if ! grep -q 'POST_DEFCONFIG_CMDS.*custom_legacy.fragment' build.config.gki.aarch64; then
+            cat >> build.config.gki.aarch64 <<'EOF'
+
+# Merge custom Kconfig fragment into the legacy GKI .config
+append_cmd POST_DEFCONFIG_CMDS '(cd ${OUT_DIR} && KCONFIG_CONFIG=${OUT_DIR}/.config ${ROOT_DIR}/${KERNEL_DIR}/scripts/kconfig/merge_config.sh -m -y ${OUT_DIR}/.config ${ROOT_DIR}/${KERNEL_DIR}/arch/arm64/configs/custom_legacy.fragment && make "${TOOL_ARGS[@]}" O=${OUT_DIR} "${MAKE_ARGS[@]}" olddefconfig)'
+EOF
         fi
     fi
 
