@@ -309,6 +309,34 @@ jobs:
           echo 'CLANG_PREBUILT_BIN=neutron-clang/bin' >> kernel_workspace/common/build.config.common
           echo ">>> Neutron Clang wired into build.config.common"
 
+      - name: Setup Baseband Guard (BBG)
+        run: |
+          set -euo pipefail
+          cd kernel_workspace/common
+          echo ">>> Cloning Baseband Guard..."
+          git clone --quiet https://github.com/vc-teahouse/Baseband-guard.git Baseband-guard
+          echo "BBG_COMMIT=$(git -C Baseband-guard rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+          cd security
+          ln -sfn ../Baseband-guard baseband-guard
+          if ! grep -q 'baseband-guard/baseband_guard.o' Makefile; then
+            printf '\nobj-$(CONFIG_BBG) += baseband-guard/\n' >> Makefile
+          fi
+          if ! grep -q 'security/baseband-guard/Kconfig' Kconfig; then
+            awk '
+              { a[NR]=$0 } END {
+                last=0; for (i=1; i<=NR; i++) if (a[i] ~ /^endmenu[[:space:]]*$/) last=i;
+                for (i=1; i<=NR; i++) {
+                  if (i==last) print "source \"security/baseband-guard/Kconfig\"";
+                  print a[i];
+                }
+              }' Kconfig > Kconfig.tmp && mv Kconfig.tmp Kconfig
+          fi
+          # BBG Makefile requires baseband_guard in CONFIG_LSM when DEFINE_LSM exists (5.10 does)
+          sed -i '/^config LSM$/,/^help$/{ /^[[:space:]]*default/ { /baseband_guard/! s/selinux/selinux,baseband_guard/ } }' Kconfig
+          grep -q 'baseband_guard' Kconfig && grep -q 'baseband-guard/' Makefile
+          echo ">>> Baseband Guard wired into security/Kconfig and security/Makefile"
+
       - name: Calculate Dynamic SuSFS Branch
         if: inputs.root_manager != 'Stock' && inputs.enable_ksu_susfs == true
         run: |
@@ -492,6 +520,20 @@ jobs:
           git apply --check "$FSOPT_PATCH"
           git apply "$FSOPT_PATCH"
           echo ">>> EROFS & Ext4 optimization patch applied successfully."
+
+      - name: Inject Ptrace & Unicode Leak Fixes
+        run: |
+          set -euo pipefail
+          SEC_PATCH="$(pwd)/tools/security/ptrace_unicode_5.10.patch"
+          if [ ! -f "$SEC_PATCH" ]; then
+            echo "[-] FATAL: Security patch not found: $SEC_PATCH"
+            exit 1
+          fi
+          cd kernel_workspace/common
+          echo ">>> Applying Ptrace & Unicode leak fixes..."
+          git apply --check "$SEC_PATCH"
+          git apply "$SEC_PATCH"
+          echo ">>> Ptrace & Unicode leak fixes applied successfully."
 
       - name: Configure Kconfigs
         env:

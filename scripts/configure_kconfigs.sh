@@ -38,6 +38,15 @@ cd common
     echo ">>> Maintaining stock ABI/KMI strictness for 5.10..."
     
     # 3. DYNAMIC FRAGMENT ASSEMBLY
+    # Baseband Guard / Partition Protection is always enabled
+    if [ ! -f "../../tools/bbg.fragment" ]; then
+        echo "[-] Error: tools/bbg.fragment not found." >&2
+        exit 1
+    fi
+    echo ">>> Appending Baseband Guard Kconfig..."
+    cat "../../tools/bbg.fragment" >> "$COMBINED_FRAG"
+    echo "" >> "$COMBINED_FRAG"
+
     if [ "$ENABLE_NOMOUNT" = "true" ] && [ -f "../../tools/nomount.fragment" ]; then
         echo ">>> Appending NoMount Kconfigs..."
         cat "../../tools/nomount.fragment" >> "$COMBINED_FRAG"

@@ -1,0 +1,2 @@
+# Baseband Guard (BBG) / Partition Protection
+CONFIG_BBG=y

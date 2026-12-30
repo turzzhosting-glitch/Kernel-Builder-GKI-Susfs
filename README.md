@@ -17,6 +17,7 @@ The target is fixed: the workflow always syncs `common-android12-5.10-lts` and b
 * **ADIOS I/O Scheduler (Optional):** Applies a validated ADIOS `3.3.0` backport for kernel `5.10` and builds it in as `CONFIG_MQ_IOSCHED_ADIOS=y`. Optionally enables it as the default scheduler via `CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y`.
 * **NTSync (Optional):** Backports the upstream Linux `6.14` NTSync driver to `5.10` (`/dev/ntsync`) and builds it in as `CONFIG_NTSYNC=y` for Windows NT synchronization primitives (Wine/Proton).
 * **EROFS & Ext4 Optimizations (Optional):** Backports Linux `7.3` / `android18-7.3` EROFS ACL-cache and ext4 `ext4_mb_prefetch()` optimizations to `5.10`, and pins the EROFS/Ext4 GKI performance configs.
+* **Security Hardening (Always On):** Applies WildKernels' ptrace `ptrace_message` leak fix and Unicode normalization bypass / font leak fix, and integrates Baseband Guard (`CONFIG_BBG=y`) for partition protection.
 * **Custom `uname` Identity:** Optionally override the kernel release suffix (`uname -r`) and build timestamp (`uname -v`), or leave blank to preserve the official Google kernel commit hash and timestamp.
 * **Flexible Packaging:** Outputs a ready-to-flash `AnyKernel3` (AK3) zip by default. Supply a direct full OTA ZIP URL to extract the stock `boot.img`, swap in the compiled `Image` with `magiskboot`, and package both the repacked `boot.img` and an AK3 zip.
 
