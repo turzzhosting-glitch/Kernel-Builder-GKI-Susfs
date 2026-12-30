@@ -1,0 +1,2 @@
+# NTSync (Windows NT synchronization primitives) built-in
+CONFIG_NTSYNC=y

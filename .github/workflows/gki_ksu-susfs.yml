@@ -84,6 +84,12 @@ on:
         required: false
         type: boolean
         default: false
+
+      enable_ntsync:
+        description: "Inject NTSync driver for Windows NT synchronization primitives (built-in)"
+        required: false
+        type: boolean
+        default: false
         
 env:
   MANIFEST_URL: https://android.googlesource.com/kernel/manifest
@@ -423,12 +429,28 @@ jobs:
           git apply "$ADIOS_PATCH"
           echo ">>> ADIOS patch applied successfully."
 
+      - name: Inject NTSync
+        if: inputs.enable_ntsync == true
+        run: |
+          set -euo pipefail
+          NTSYNC_PATCH="$(pwd)/tools/ntsync/ntsync_5.10.patch"
+          if [ ! -f "$NTSYNC_PATCH" ]; then
+            echo "[-] FATAL: NTSync patch not found: $NTSYNC_PATCH"
+            exit 1
+          fi
+          cd kernel_workspace/common
+          echo ">>> Applying NTSync 5.10 backport..."
+          git apply --check "$NTSYNC_PATCH"
+          git apply "$NTSYNC_PATCH"
+          echo ">>> NTSync patch applied successfully."
+
       - name: Configure Kconfigs
         env:
           ENABLE_NOMOUNT: ${{ inputs.enable_nomount != 'No' }}
           ENABLE_NET_OPTS: ${{ inputs.enable_net_opts }}
           ENABLE_ADIOS: ${{ inputs.enable_adios }}
           ADIOS_DEFAULT: ${{ inputs.adios_default }}
+          ENABLE_NTSYNC: ${{ inputs.enable_ntsync }}
         run: |
           chmod +x scripts/configure_kconfigs.sh
           ./scripts/configure_kconfigs.sh
@@ -546,6 +568,7 @@ jobs:
           ENABLE_NOMOUNT: ${{ inputs.enable_nomount != 'No' }}
           ENABLE_NET_OPTS: ${{ inputs.enable_net_opts }}
           ENABLE_ADIOS: ${{ inputs.enable_adios }}
+          ENABLE_NTSYNC: ${{ inputs.enable_ntsync }}
           ROOT_MANAGER: ${{ inputs.root_manager }}
         run: |
           # Injecting the REAL Google identity into the script session

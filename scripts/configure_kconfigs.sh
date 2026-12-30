@@ -6,6 +6,7 @@ ENABLE_NOMOUNT=${ENABLE_NOMOUNT:-false}
 ENABLE_NET_OPTS=${ENABLE_NET_OPTS:-false}
 ENABLE_ADIOS=${ENABLE_ADIOS:-false}
 ADIOS_DEFAULT=${ADIOS_DEFAULT:-false}
+ENABLE_NTSYNC=${ENABLE_NTSYNC:-false}
 BASE_VER=${BASE_VER:-5.10}
 
 if [ "$BASE_VER" != "5.10" ]; then
@@ -59,6 +60,16 @@ cd common
             echo ">>> Enabling ADIOS as the default I/O scheduler..."
             echo "CONFIG_MQ_IOSCHED_DEFAULT_ADIOS=y" >> "$COMBINED_FRAG"
         fi
+        echo "" >> "$COMBINED_FRAG"
+    fi
+
+    if [ "$ENABLE_NTSYNC" = "true" ]; then
+        if [ ! -f "../../tools/ntsync.fragment" ]; then
+            echo "[-] Error: tools/ntsync.fragment not found." >&2
+            exit 1
+        fi
+        echo ">>> Appending NTSync Kconfigs..."
+        cat "../../tools/ntsync.fragment" >> "$COMBINED_FRAG"
         echo "" >> "$COMBINED_FRAG"
     fi
     
