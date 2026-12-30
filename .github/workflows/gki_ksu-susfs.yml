@@ -535,6 +535,15 @@ jobs:
           git apply "$SEC_PATCH"
           echo ">>> Ptrace & Unicode leak fixes applied successfully."
 
+      - name: Inject KMI __stack_chk_guard Export Fix
+        run: |
+          set -euo pipefail
+          KMI_PATCH="$(pwd)/tools/kmi/stack_chk_guard_5.10.patch"
+          cd kernel_workspace/common
+          echo ">>> Exporting __stack_chk_guard for Neutron Clang KMI compatibility..."
+          git apply --check "$KMI_PATCH"
+          git apply "$KMI_PATCH"
+
       - name: Configure Kconfigs
         env:
           ENABLE_NOMOUNT: ${{ inputs.enable_nomount != 'No' }}
