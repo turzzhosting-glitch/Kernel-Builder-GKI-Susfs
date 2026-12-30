@@ -1,0 +1,109 @@
+diff --git a/fs/erofs/inode.c b/fs/erofs/inode.c
+index 60b4c43..16a6c45 100644
+--- a/fs/erofs/inode.c
++++ b/fs/erofs/inode.c
+@@ -170,6 +170,12 @@ static struct page *erofs_read_inode(struct inode *inode,
+ 		goto err_out;
+ 	}
+ 
++#ifdef CONFIG_EROFS_FS_POSIX_ACL
++	/* An inode with no inline xattrs cannot have a POSIX ACL. */
++	if (erofs_inode_has_noacl(inode))
++		cache_no_acl(inode);
++#endif
++
+ 	inode->i_mtime.tv_sec = inode->i_ctime.tv_sec;
+ 	inode->i_atime.tv_sec = inode->i_ctime.tv_sec;
+ 	inode->i_mtime.tv_nsec = inode->i_ctime.tv_nsec;
+diff --git a/fs/erofs/xattr.c b/fs/erofs/xattr.c
+index 6330bca..5cd0c31 100644
+--- a/fs/erofs/xattr.c
++++ b/fs/erofs/xattr.c
+@@ -709,5 +709,12 @@ struct posix_acl *erofs_get_acl(struct inode *inode, int type)
+ 	kfree(value);
+ 	return acl;
+ }
++
++bool erofs_inode_has_noacl(struct inode *inode)
++{
++	/* 5.10 has no xattr name filter; zero xattr size means no ACL. */
++	return EROFS_I(inode)->xattr_isize <
++	       sizeof(struct erofs_xattr_ibody_header);
++}
+ #endif
+ 
+diff --git a/fs/erofs/xattr.h b/fs/erofs/xattr.h
+index 815304b..26ca553 100644
+--- a/fs/erofs/xattr.h
++++ b/fs/erofs/xattr.h
+@@ -82,6 +82,7 @@ static inline int erofs_getxattr(struct inode *inode, int index,
+ 
+ #ifdef CONFIG_EROFS_FS_POSIX_ACL
+ struct posix_acl *erofs_get_acl(struct inode *inode, int type);
++bool erofs_inode_has_noacl(struct inode *inode);
+ #else
+ #define erofs_get_acl	(NULL)
+ #endif
+diff --git a/fs/ext4/ext4.h b/fs/ext4/ext4.h
+index 3800689..20d770b 100644
+--- a/fs/ext4/ext4.h
++++ b/fs/ext4/ext4.h
+@@ -3373,7 +3373,13 @@ struct ext4_group_info {
+ #define EXT4_MB_GRP_CLEAR_TRIMMED(grp)	\
+ 	(clear_bit(EXT4_GROUP_INFO_WAS_TRIMMED_BIT, &((grp)->bb_state)))
+ #define EXT4_MB_GRP_TEST_AND_SET_READ(grp)	\
+-	(test_and_set_bit(EXT4_GROUP_INFO_BBITMAP_READ_BIT, &((grp)->bb_state)))
++	(ext4_mb_grp_test_and_set_read((grp)))
++
++static inline int ext4_mb_grp_test_and_set_read(struct ext4_group_info *grp)
++{
++	return (test_bit(EXT4_GROUP_INFO_BBITMAP_READ_BIT, &grp->bb_state) ||
++		test_and_set_bit(EXT4_GROUP_INFO_BBITMAP_READ_BIT, &grp->bb_state));
++}
+ 
+ #define EXT4_MAX_CONTENTION		8
+ #define EXT4_CONTENTION_THRESHOLD	2
+diff --git a/fs/ext4/mballoc.c b/fs/ext4/mballoc.c
+index 4a151c2..00e7083 100644
+--- a/fs/ext4/mballoc.c
++++ b/fs/ext4/mballoc.c
+@@ -2275,8 +2275,6 @@ ext4_group_t ext4_mb_prefetch(struct super_block *sb, ext4_group_t group,
+ 
+ 	blk_start_plug(&plug);
+ 	while (nr-- > 0) {
+-		struct ext4_group_desc *gdp = ext4_get_group_desc(sb, group,
+-								  NULL);
+ 		struct ext4_group_info *grp = ext4_get_group_info(sb, group);
+ 
+ 		/*
+@@ -2286,16 +2284,20 @@ ext4_group_t ext4_mb_prefetch(struct super_block *sb, ext4_group_t group,
+ 		 * prefetch once, so we avoid getblk() call, which can
+ 		 * be expensive.
+ 		 */
+-		if (gdp && grp && !EXT4_MB_GRP_TEST_AND_SET_READ(grp) &&
+-		    EXT4_MB_GRP_NEED_INIT(grp) &&
+-		    ext4_free_group_clusters(sb, gdp) > 0 &&
+-		    !(ext4_has_group_desc_csum(sb) &&
+-		      (gdp->bg_flags & cpu_to_le16(EXT4_BG_BLOCK_UNINIT)))) {
+-			bh = ext4_read_block_bitmap_nowait(sb, group, true);
+-			if (bh && !IS_ERR(bh)) {
+-				if (!buffer_uptodate(bh) && cnt)
+-					(*cnt)++;
+-				brelse(bh);
++		if (grp && !EXT4_MB_GRP_TEST_AND_SET_READ(grp) &&
++		    EXT4_MB_GRP_NEED_INIT(grp)) {
++			struct ext4_group_desc *gdp =
++				ext4_get_group_desc(sb, group, NULL);
++
++			if (gdp && ext4_free_group_clusters(sb, gdp) > 0 &&
++			    !(ext4_has_group_desc_csum(sb) &&
++			      (gdp->bg_flags & cpu_to_le16(EXT4_BG_BLOCK_UNINIT)))) {
++				bh = ext4_read_block_bitmap_nowait(sb, group, true);
++				if (bh && !IS_ERR(bh)) {
++					if (!buffer_uptodate(bh) && cnt)
++						(*cnt)++;
++					brelse(bh);
++				}
+ 			}
+ 		}
+ 		if (++group >= ngroups)

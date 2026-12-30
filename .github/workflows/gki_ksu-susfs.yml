@@ -90,6 +90,12 @@ on:
         required: false
         type: boolean
         default: false
+
+      enable_fs_opts:
+        description: "Inject EROFS & Ext4 filesystem optimizations (backport from android18-7.3)"
+        required: false
+        type: boolean
+        default: false
         
 env:
   MANIFEST_URL: https://android.googlesource.com/kernel/manifest
@@ -444,6 +450,21 @@ jobs:
           git apply "$NTSYNC_PATCH"
           echo ">>> NTSync patch applied successfully."
 
+      - name: Inject EROFS & Ext4 Optimizations
+        if: inputs.enable_fs_opts == true
+        run: |
+          set -euo pipefail
+          FSOPT_PATCH="$(pwd)/tools/fs_opts/fs_erofs_ext4_5.10.patch"
+          if [ ! -f "$FSOPT_PATCH" ]; then
+            echo "[-] FATAL: FS optimization patch not found: $FSOPT_PATCH"
+            exit 1
+          fi
+          cd kernel_workspace/common
+          echo ">>> Applying EROFS & Ext4 5.10 backport..."
+          git apply --check "$FSOPT_PATCH"
+          git apply "$FSOPT_PATCH"
+          echo ">>> EROFS & Ext4 optimization patch applied successfully."
+
       - name: Configure Kconfigs
         env:
           ENABLE_NOMOUNT: ${{ inputs.enable_nomount != 'No' }}
@@ -451,6 +472,7 @@ jobs:
           ENABLE_ADIOS: ${{ inputs.enable_adios }}
           ADIOS_DEFAULT: ${{ inputs.adios_default }}
           ENABLE_NTSYNC: ${{ inputs.enable_ntsync }}
+          ENABLE_FS_OPTS: ${{ inputs.enable_fs_opts }}
         run: |
           chmod +x scripts/configure_kconfigs.sh
           ./scripts/configure_kconfigs.sh
@@ -569,6 +591,7 @@ jobs:
           ENABLE_NET_OPTS: ${{ inputs.enable_net_opts }}
           ENABLE_ADIOS: ${{ inputs.enable_adios }}
           ENABLE_NTSYNC: ${{ inputs.enable_ntsync }}
+          ENABLE_FS_OPTS: ${{ inputs.enable_fs_opts }}
           ROOT_MANAGER: ${{ inputs.root_manager }}
         run: |
           # Injecting the REAL Google identity into the script session

@@ -6,6 +6,7 @@ ENABLE_NOMOUNT=${ENABLE_NOMOUNT:-false}
 ENABLE_NET_OPTS=${ENABLE_NET_OPTS:-false}
 ENABLE_ADIOS=${ENABLE_ADIOS:-false}
 ENABLE_NTSYNC=${ENABLE_NTSYNC:-false}
+ENABLE_FS_OPTS=${ENABLE_FS_OPTS:-false}
 BASE_VER=${BASE_VER:-5.10}
 
 if [ "$BASE_VER" != "5.10" ]; then
@@ -97,7 +98,7 @@ else
 fi
 
 # --- DYNAMIC KCONFIG VALIDATION REPORT ---
-if [ "$ENABLE_NOMOUNT" = "true" ] || [ "$ENABLE_NET_OPTS" = "true" ] || [ "$ENABLE_ADIOS" = "true" ] || [ "$ENABLE_NTSYNC" = "true" ]; then
+if [ "$ENABLE_NOMOUNT" = "true" ] || [ "$ENABLE_NET_OPTS" = "true" ] || [ "$ENABLE_ADIOS" = "true" ] || [ "$ENABLE_NTSYNC" = "true" ] || [ "$ENABLE_FS_OPTS" = "true" ]; then
     echo "::group::Custom Kconfig Integration Report"
     echo ""
     echo "=============================================="

@@ -7,6 +7,7 @@ ENABLE_NET_OPTS=${ENABLE_NET_OPTS:-false}
 ENABLE_ADIOS=${ENABLE_ADIOS:-false}
 ADIOS_DEFAULT=${ADIOS_DEFAULT:-false}
 ENABLE_NTSYNC=${ENABLE_NTSYNC:-false}
+ENABLE_FS_OPTS=${ENABLE_FS_OPTS:-false}
 BASE_VER=${BASE_VER:-5.10}
 
 if [ "$BASE_VER" != "5.10" ]; then
@@ -70,6 +71,16 @@ cd common
         fi
         echo ">>> Appending NTSync Kconfigs..."
         cat "../../tools/ntsync.fragment" >> "$COMBINED_FRAG"
+        echo "" >> "$COMBINED_FRAG"
+    fi
+
+    if [ "$ENABLE_FS_OPTS" = "true" ]; then
+        if [ ! -f "../../tools/fs_opts.fragment" ]; then
+            echo "[-] Error: tools/fs_opts.fragment not found." >&2
+            exit 1
+        fi
+        echo ">>> Appending EROFS & Ext4 optimization Kconfigs..."
+        cat "../../tools/fs_opts.fragment" >> "$COMBINED_FRAG"
         echo "" >> "$COMBINED_FRAG"
     fi
     
