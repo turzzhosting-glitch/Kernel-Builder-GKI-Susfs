@@ -73,13 +73,14 @@ cd common
 
         echo ">>> Injecting Legacy 5.10 Kconfig Fragment..."
         cp "$COMBINED_FRAG" arch/arm64/configs/custom_legacy.fragment
-        # Legacy build.sh does not consume EXTRA_DEFCONFIG_FRAGMENTS; merge the
-        # fragment into .config in POST_DEFCONFIG_CMDS after check_defconfig.
-        if ! grep -q 'POST_DEFCONFIG_CMDS.*custom_legacy.fragment' build.config.gki.aarch64; then
+        # Legacy build.sh does not consume EXTRA_DEFCONFIG_FRAGMENTS, and ignores
+        # POST_DEFCONFIG_CMDS failures. Replace check_defconfig with an explicit
+        # fragment merge that aborts immediately if it cannot be applied.
+        if ! grep -q 'custom_legacy.fragment' build.config.gki.aarch64; then
             cat >> build.config.gki.aarch64 <<'EOF'
 
-# Merge custom Kconfig fragment into the legacy GKI .config
-append_cmd POST_DEFCONFIG_CMDS '(cd ${OUT_DIR} && KCONFIG_CONFIG=${OUT_DIR}/.config ${ROOT_DIR}/${KERNEL_DIR}/scripts/kconfig/merge_config.sh -m -y ${OUT_DIR}/.config ${ROOT_DIR}/${KERNEL_DIR}/arch/arm64/configs/custom_legacy.fragment && make "${TOOL_ARGS[@]}" O=${OUT_DIR} "${MAKE_ARGS[@]}" olddefconfig)'
+# Merge custom Kconfig fragment into the legacy GKI .config (fail fast on error)
+POST_DEFCONFIG_CMDS='(cd ${OUT_DIR} && KCONFIG_CONFIG=${OUT_DIR}/.config ${ROOT_DIR}/${KERNEL_DIR}/scripts/kconfig/merge_config.sh -m -y ${OUT_DIR}/.config ${ROOT_DIR}/${KERNEL_DIR}/arch/arm64/configs/custom_legacy.fragment && make "${TOOL_ARGS[@]}" O=${OUT_DIR} "${MAKE_ARGS[@]}" olddefconfig) || { echo "FATAL: custom Kconfig fragment merge failed" >&2; exit 1; }'
 EOF
         fi
     fi
