@@ -35,7 +35,7 @@ Touches `drivers/misc/Kconfig`, `drivers/misc/Makefile`, `drivers/misc/ntsync.c`
 `arch/arm64/configs/gki_defconfig`; Kconfig is supplied by `tools/ntsync.fragment`
 via `scripts/configure_kconfigs.sh` when `enable_ntsync` is enabled.
 
-Patch SHA-256: `a67999ed873baf40b73b2d21f52dd2aa9ec79318dd11a3ed6843756ba70b27b4`
+Patch SHA-256: `3d937240e096bddab497c7e92b313d9681b225ba8feed7d2eed26b55e4f57149`
 
 Verified with `git apply --check` and `git apply` against pristine
 `android12-5.10-lts` `5.10.276` reference files, both alone and after the ADIOS patch.

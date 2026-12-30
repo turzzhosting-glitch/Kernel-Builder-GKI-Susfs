@@ -1267,7 +1267,7 @@ index 0000000..d95c737
 +static void __exit ntsync_exit(void)
 +{
 +    cancel_delayed_work_sync(&ntsync_perm_work);
-+    misc_deregister(&ntsync_misc); 
++    misc_deregister(&ntsync_misc);
 +}
 +
 +module_init(ntsync_init);
