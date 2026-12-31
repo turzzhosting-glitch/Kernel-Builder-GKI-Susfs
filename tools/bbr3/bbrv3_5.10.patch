@@ -591,19 +591,19 @@ diff --git a/net/ipv4/sysctl_net_ipv4.c b/net/ipv4/sysctl_net_ipv4.c
  
  /* Update system visible IP port range */
  static void set_local_port_range(struct net *net, int range[2])
-@@ -100,6 +218,12 @@
- 			ret = -EINVAL;
- 		else
- 			set_local_port_range(net, range);
-+	}
-+
+@@ -1396,6 +1514,12 @@
+ 		return -ENOMEM;
+ 	}
+ 
 +	if (register_pernet_subsys(&plb_net_ops)) {
 +		unregister_pernet_subsys(&ipv4_sysctl_ops);
 +		unregister_net_sysctl_table(hdr);
 +		return -ENOMEM;
- 	}
++	}
++
+ 	return 0;
+ }
  
- 	return ret;
 diff --git a/net/ipv4/tcp.c b/net/ipv4/tcp.c
 --- a/net/ipv4/tcp.c
 +++ b/net/ipv4/tcp.c
