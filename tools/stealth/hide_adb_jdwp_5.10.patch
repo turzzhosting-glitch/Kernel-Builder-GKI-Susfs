@@ -67,10 +67,14 @@ index 588c1ed..1e6f644 100644
 diff --git a/fs/susfs.c b/fs/susfs.c
 --- a/fs/susfs.c
 +++ b/fs/susfs.c
-@@ -372,6 +372,19 @@
- 	// Make sure root allowed apps can always see the sus paths.
- 	if (!current->seccomp.mode)
+@@ -363,10 +363,23 @@ __attribute__((hot)) bool susfs_is_inode_sus_path(struct inode *inode)
+ {
+ 	uid_t uid = current_uid().val % 100000;
+ 	struct fuse_inode *fi = NULL;
+ 
+ 	if (uid < 10000) {
  		return false;
+ 	}
 +
 +	if (unlikely(S_ISSOCK(inode->i_mode) && susfs_is_current_app_uid())) {
 +		struct dentry *dentry;
