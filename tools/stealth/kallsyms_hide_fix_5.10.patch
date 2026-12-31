@@ -1,0 +1,32 @@
+diff --git a/scripts/kallsyms.c b/scripts/kallsyms.c
+--- a/scripts/kallsyms.c
++++ b/scripts/kallsyms.c
+@@ -709,10 +709,26 @@
+ 
+ 	const char * const *p;
+ 
+-	if (ksu_susfs_symbol_hide)
++	if (ksu_susfs_symbol_hide) {
++		const char *dot = strchr(name, '.');
++		size_t len = dot ? (size_t)(dot - name) : strlen(name);
++
++		/* Generic prefixes survive KSU version changes and Clang/ThinLTO/CFI
++		 * suffixes such as ".llvm.<hash>" or ".cfi_jt". */
++		if (!strncmp(name, "susfs_", 6) ||
++		    !strncmp(name, "__ksu_", 6) ||
++		    !strncmp(name, "kernelsu_", 9) ||
++		    !strncmp(name, "is_selinux_setup_susfs", 22) ||
++		    !strncmp(name, "__initcall__kmod_kernelsu__", 27) ||
++		    !strncmp(name, "__initstub__kmod_kernelsu__", 27) ||
++		    !strncmp(name, "__initcall__kmod_susfs__", 24) ||
++		    !strncmp(name, "__initstub__kmod_susfs__", 24))
++			return true;
++
+ 		for (p = ksu_susfs_prefixes; *p; p++)
+-			if (!strcmp(name, *p))
++			if (strlen(*p) == len && !strncmp(name, *p, len))
+ 				return true;
++	}
+ 
+ 	for (p = ignored_symbols; *p; p++)
+ 		if (!strcmp(name, *p))

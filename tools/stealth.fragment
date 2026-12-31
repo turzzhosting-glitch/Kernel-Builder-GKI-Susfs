@@ -1,3 +1,5 @@
 # Maximum root/kernel stealth (SUSFS v2.4.0)
 CONFIG_KSU_SUSFS_ENABLE_LOG=n
 CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y
+# Block unprivileged dmesg access (KSU/SUSFS/BBG kernel logs)
+CONFIG_SECURITY_DMESG_RESTRICT=y

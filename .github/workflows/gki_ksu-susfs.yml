@@ -473,6 +473,19 @@ jobs:
         run: |
           bash ./scripts/fix_susfs_rejections.sh
 
+      - name: Fix KSU/SUSFS kallsyms Hiding
+        run: |
+          set -euo pipefail
+          KALLSYMS_PATCH="$(pwd)/tools/stealth/kallsyms_hide_fix_5.10.patch"
+          if [ ! -f "$KALLSYMS_PATCH" ]; then
+            echo "[-] FATAL: kallsyms hide fix not found: $KALLSYMS_PATCH"
+            exit 1
+          fi
+          cd kernel_workspace/common
+          echo ">>> Hardening scripts/kallsyms.c filter for Clang/ThinLTO suffixes..."
+          git apply --check "$KALLSYMS_PATCH"
+          git apply "$KALLSYMS_PATCH"
+
       - name: Inject ADIOS I/O Scheduler
         if: inputs.enable_adios == true
         run: |

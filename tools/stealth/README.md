@@ -31,6 +31,23 @@ matching empty stubs in the `#else` branch so logging stays fully off.
 Patch SHA-256 (hide_adb_jdwp_5.10.patch): `ef3bf5673885a722fbae3eab700065043b4765da9503fd7f7680fd01b53f8446`
 Patch SHA-256 (susfs_log_rl_stub_5.10.patch): `a7637e18c1bd833e620917315f0cead79f86f3a653f69a5ba38fb291875c056c`
 
+## kallsyms hide fix (`kallsyms_hide_fix_5.10.patch`)
+SUSFS v2.4.0 modifies `scripts/kallsyms.c` with an exact `strcmp()` against a
+hardcoded list of older KSU/SUSFS symbol names. With Neutron Clang 24 +
+ThinLTO/CFI, symbols acquire `.llvm.<hash>` / `.cfi_jt` suffixes and newer
+`__initcall__kmod_kernelsu__344_324_*` names, so 35 ksu/susfs names leaked
+into `/proc/kallsyms` (addresses already zeroed by `kptr_restrict=2`). This
+patch applies **after** SUSFS integration and adds generic prefix checks
+(`susfs_`, `__ksu_`, `kernelsu_`, `is_selinux_setup_susfs`,
+`__init{call,stub}__kmod_{kernelsu,susfs}__`) plus suffix stripping before the
+hardcoded list. Verified against all 35 observed leaked names.
+
+## `CONFIG_SECURITY_DMESG_RESTRICT=y`
+Added to `tools/stealth.fragment`: default `kernel.dmesg_restrict=1` so
+unprivileged apps cannot read `dmesg` (KernelSU/SUSFS/BBG log lines).
+
+Patch SHA-256 (kallsyms_hide_fix_5.10.patch): `9204c0176805f2db9500bd87da66cfc4ae377475f452c0da1b7b4342daa1154b`
+
 Verified with `git apply --check` against pristine 5.10.276 `fs/readdir.c` +
 `net/unix/af_unix.c`, SUSFS v2.4.0 `fs/susfs.c` + `include/linux/susfs_def.h`,
 and `fs/readdir.c` after the SUSFS common patch — zero warnings.
