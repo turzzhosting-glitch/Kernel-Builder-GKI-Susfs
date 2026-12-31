@@ -486,6 +486,20 @@ jobs:
           git apply --check "$KALLSYMS_PATCH"
           git apply "$KALLSYMS_PATCH"
 
+      - name: Inject Modern ZRAM Compression Backport (ZSTD 1.5.7, LZ4K, LZ4KD)
+        run: |
+          set -euo pipefail
+          ZRAM_PATCH="$(pwd)/tools/zram/zram_modern_5.10.patch"
+          if [ ! -f "$ZRAM_PATCH" ]; then
+            echo "[-] FATAL: ZRAM backport patch not found: $ZRAM_PATCH"
+            exit 1
+          fi
+          cd kernel_workspace/common
+          echo ">>> Applying ZSTD 1.5.7 + LZ4K/LZ4KD 5.10 backport..."
+          git apply --check --whitespace=error "$ZRAM_PATCH"
+          git apply --whitespace=error "$ZRAM_PATCH"
+          echo ">>> Modern ZRAM compression backport applied successfully."
+
       - name: Inject ADIOS I/O Scheduler
         if: inputs.enable_adios == true
         run: |

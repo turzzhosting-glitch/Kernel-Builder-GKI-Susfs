@@ -55,6 +55,14 @@ cd common
     cat "../../tools/stealth.fragment" >> "$COMBINED_FRAG"
     echo "" >> "$COMBINED_FRAG"
 
+    if [ ! -f "../../tools/zram.fragment" ]; then
+        echo "[-] Error: tools/zram.fragment not found." >&2
+        exit 1
+    fi
+    echo ">>> Appending Modern ZRAM Compression Kconfigs..."
+    cat "../../tools/zram.fragment" >> "$COMBINED_FRAG"
+    echo "" >> "$COMBINED_FRAG"
+
     if [ "$ENABLE_NOMOUNT" = "true" ] && [ -f "../../tools/nomount.fragment" ]; then
         echo ">>> Appending NoMount Kconfigs..."
         cat "../../tools/nomount.fragment" >> "$COMBINED_FRAG"

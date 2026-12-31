@@ -1,0 +1,6 @@
+# Modern ZRAM compression backport (always on, built-in for GKI KMI safety)
+# ZSTD 1.5.7: runtime level via /sys/module/zstd/parameters/compression_level (default 3)
+# LZ4K / LZ4KD: registered crypto algorithms available to ZRAM backends
+CONFIG_CRYPTO_LZ4K=y
+CONFIG_CRYPTO_LZ4KD=y
+CONFIG_CRYPTO_ZSTD=y
