@@ -63,6 +63,14 @@ cd common
     cat "../../tools/zram.fragment" >> "$COMBINED_FRAG"
     echo "" >> "$COMBINED_FRAG"
 
+    if [ ! -f "../../tools/bbr3.fragment" ]; then
+        echo "[-] Error: tools/bbr3.fragment not found." >&2
+        exit 1
+    fi
+    echo ">>> Appending BBRv3 TCP Congestion Kconfigs..."
+    cat "../../tools/bbr3.fragment" >> "$COMBINED_FRAG"
+    echo "" >> "$COMBINED_FRAG"
+
     if [ "$ENABLE_NOMOUNT" = "true" ] && [ -f "../../tools/nomount.fragment" ]; then
         echo ">>> Appending NoMount Kconfigs..."
         cat "../../tools/nomount.fragment" >> "$COMBINED_FRAG"

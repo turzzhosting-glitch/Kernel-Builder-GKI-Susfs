@@ -500,6 +500,20 @@ jobs:
           git apply --whitespace=error "$ZRAM_PATCH"
           echo ">>> Modern ZRAM compression backport applied successfully."
 
+      - name: Inject BBRv3 TCP Congestion Control (KABI-safe 5.10 backport)
+        run: |
+          set -euo pipefail
+          BBR3_PATCH="$(pwd)/tools/bbr3/bbrv3_5.10.patch"
+          if [ ! -f "$BBR3_PATCH" ]; then
+            echo "[-] FATAL: BBRv3 patch not found: $BBR3_PATCH"
+            exit 1
+          fi
+          cd kernel_workspace/common
+          echo ">>> Applying BBRv3 + TCP PLB 5.10 backport..."
+          git apply --check --whitespace=error "$BBR3_PATCH"
+          git apply --whitespace=error "$BBR3_PATCH"
+          echo ">>> BBRv3 backport applied successfully."
+
       - name: Inject ADIOS I/O Scheduler
         if: inputs.enable_adios == true
         run: |

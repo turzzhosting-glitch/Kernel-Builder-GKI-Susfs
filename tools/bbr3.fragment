@@ -1,0 +1,5 @@
+# BBRv3 TCP congestion control (always-on default, KABI-safe 5.10 backport)
+CONFIG_TCP_CONG_ADVANCED=y
+CONFIG_TCP_CONG_BBR3=y
+CONFIG_DEFAULT_BBR3=y
+CONFIG_DEFAULT_TCP_CONG="bbr3"
