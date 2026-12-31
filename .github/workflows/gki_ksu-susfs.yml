@@ -573,6 +573,20 @@ jobs:
           git apply "$OPT_PATCH"
           echo ">>> Memory/F2FS optimizations applied successfully."
 
+      - name: Inject FPS / Frame-Drop Optimizations
+        run: |
+          set -euo pipefail
+          FPS_PATCH="$(pwd)/tools/fps/fps_5.10.patch"
+          if [ ! -f "$FPS_PATCH" ]; then
+            echo "[-] FATAL: FPS optimization patch not found: $FPS_PATCH"
+            exit 1
+          fi
+          cd kernel_workspace/common
+          echo ">>> Applying scheduler / PELT / -O3 hotpath FPS optimizations..."
+          git apply --check "$FPS_PATCH"
+          git apply "$FPS_PATCH"
+          echo ">>> FPS optimizations applied successfully."
+
       - name: Configure Kconfigs
         env:
           ENABLE_NOMOUNT: ${{ inputs.enable_nomount != 'No' }}
