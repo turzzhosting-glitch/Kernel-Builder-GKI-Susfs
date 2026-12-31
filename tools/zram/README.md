@@ -7,6 +7,7 @@ Kconfig fragment: `../zram.fragment` (unconditionally merged in `scripts/configu
 * **ZSTD 1.5.7** — `Anything-at-25-00/android_kernel_common_android12-5.10` (Mahiru Kernel, co-maintained by Pzqqt), commits `8017800a58` ("lib: zstd: Upgrade to latest upstream zstd version v1.5.7") + `910970649fe9c63f8c85189dba8b941b9d99dfc8` ("lib: zstd: Fix compilation after merging zstd v1.5.7"). Regenerated as a full before/after diff against pristine `android12-5.10-lts` so it applies cleanly without intermediate 1.5.3/1.5.5/1.5.6 steps.
   * Replaces the old flat `lib/zstd/*.c` layout (1.4.x) with upstream 1.5.7 `common/`, `compress/`, `decompress/`, adds `CONFIG_ZSTD_COMMON`, and converts `crypto/zstd.c` + `lib/decompress_unzstd.c` to the new `zstd_*` kernel API.
   * Adds a runtime module parameter `/sys/module/zstd/parameters/compression_level` (default `3`, clamped to `zstd_min_clevel()..zstd_max_clevel()`).
+  * Converts all in-tree legacy ZSTD API consumers to the new `zstd_*` kernel API: `crypto/zstd.c`, `lib/decompress_unzstd.c`, `fs/incfs/data_mgmt.c`, `fs/squashfs/zstd_wrapper.c`, `fs/btrfs/zstd.c`, and `fs/f2fs/compress.c`.
 * **LZ4K / LZ4KD** — `SukiSU-Nova/SukiSU_patch` `other/zram/zram_patch/5.10/lz4kd.patch` + `other/zram/lz4k/` codec sources (Huawei LZ4K / LZ4KD).
   * The `kernel/module.c` hunk (CRC/blacklist bypass) is **intentionally excluded** — it would weaken GKI module verification and conflict with root/stealth patches.
   * `lz4k_oplus` (OPlus-specific variant) is intentionally excluded to avoid redundant crypto algorithms and gcov flags.
