@@ -62,10 +62,11 @@ diff --git a/include/net/tcp.h b/include/net/tcp.h
  
  enum tcp_tw_status {
  	TCP_TW_SUCCESS = 0,
-@@ -518,6 +537,15 @@
- 		WRITE_ONCE(tcp_sk(sk)->rx_opt.ts_recent_stamp, now);
- }
- 
+@@ -575,6 +594,21 @@
+ 			      const struct tcphdr *th, u16 *mssp);
+ __u32 cookie_v6_init_sequence(const struct sk_buff *skb, __u16 *mss);
+ #endif
++
 +static inline void tcp_set_ecn_low_from_dst(struct sock *sk,
 +					  const struct dst_entry *dst)
 +{
@@ -75,22 +76,15 @@ diff --git a/include/net/tcp.h b/include/net/tcp.h
 +		tp->ecn_flags |= TCP_ECN_LOW;
 +}
 +
- /* syncookies: no recent synqueue overflow on this listening socket? */
- static inline bool tcp_synq_no_recent_overflow(const struct sock *sk)
- {
-@@ -547,6 +575,11 @@
- 	 */
- 	return !time_between32(now, last_overflow - HZ,
- 			       last_overflow + TCP_SYNCOOKIE_VALID);
-+}
-+
 +static inline u32 tcp_stamp32_us_delta(u32 t1, u32 t0)
 +{
 +	return max_t(s32, t1 - t0, 0);
- }
++}
++
+ /* tcp_output.c */
  
- static inline u32 tcp_cookie_time(void)
-@@ -872,15 +905,39 @@
+ void __tcp_push_pending_frames(struct sock *sk, unsigned int cur_mss,
+@@ -872,15 +906,39 @@
  	union {
  		struct {
  			/* There is space for up to 24 bytes */
@@ -130,7 +124,7 @@ diff --git a/include/net/tcp.h b/include/net/tcp.h
  		} tx;   /* only used for outgoing skbs */
  		union {
  			struct inet_skb_parm	h4;
-@@ -1012,6 +1069,9 @@
+@@ -1012,6 +1070,9 @@
  	CA_EVENT_LOSS,		/* loss timeout */
  	CA_EVENT_ECN_NO_CE,	/* ECT set, but not CE marked */
  	CA_EVENT_ECN_IS_CE,	/* received CE marked IP packet */
@@ -140,7 +134,7 @@ diff --git a/include/net/tcp.h b/include/net/tcp.h
  };
  
  /* Information about inbound ACK, passed to cong_ops->in_ack_event() */
-@@ -1034,7 +1094,11 @@
+@@ -1034,7 +1095,11 @@
  #define TCP_CONG_NON_RESTRICTED 0x1
  /* Requires ECN/ECT set on all packets */
  #define TCP_CONG_NEEDS_ECN	0x2
@@ -153,7 +147,7 @@ diff --git a/include/net/tcp.h b/include/net/tcp.h
  
  union tcp_cc_info;
  
-@@ -1066,6 +1130,16 @@
+@@ -1066,6 +1131,16 @@
  	bool is_app_limited;	/* is sample from packet with bubble in pipe? */
  	bool is_retrans;	/* is sample from retransmission? */
  	bool is_ack_delayed;	/* is this (likely) a delayed ACK? */
@@ -170,7 +164,7 @@ diff --git a/include/net/tcp.h b/include/net/tcp.h
  };
  
  struct tcp_congestion_ops {
-@@ -1141,6 +1215,14 @@
+@@ -1141,6 +1216,14 @@
  }
  #endif
  
@@ -185,7 +179,7 @@ diff --git a/include/net/tcp.h b/include/net/tcp.h
  static inline bool tcp_ca_needs_ecn(const struct sock *sk)
  {
  	const struct inet_connection_sock *icsk = inet_csk(sk);
-@@ -1172,6 +1254,26 @@
+@@ -1172,6 +1255,26 @@
  void tcp_rate_gen(struct sock *sk, u32 delivered, u32 lost,
  		  bool is_sack_reneg, struct rate_sample *rs);
  void tcp_rate_check_app_limited(struct sock *sk);
@@ -212,7 +206,7 @@ diff --git a/include/net/tcp.h b/include/net/tcp.h
  
  /* These functions determine how the current flow behaves in respect of SACK
   * handling. SACK is negotiated with the peer, and therefore it can vary
-@@ -1215,6 +1317,17 @@
+@@ -1215,6 +1318,17 @@
  }
  
  #define TCP_INFINITE_SSTHRESH	0x7fffffff
@@ -230,7 +224,7 @@ diff --git a/include/net/tcp.h b/include/net/tcp.h
  
  static inline bool tcp_in_slow_start(const struct tcp_sock *tp)
  {
-@@ -2128,6 +2241,111 @@
+@@ -2128,6 +2242,111 @@
  extern void tcp_rack_reo_timeout(struct sock *sk);
  extern void tcp_rack_update_reo_wnd(struct sock *sk, struct rate_sample *rs);
  
